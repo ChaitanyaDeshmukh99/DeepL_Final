@@ -9,6 +9,8 @@ import altair as alt
 from PIL import Image
 from model import SimpleCNN
 import time
+import os
+from pathlib import Path
 
 # --- Page Configuration ---
 st.set_page_config(
@@ -36,14 +38,48 @@ st.markdown("""
 # --- Load Model ---
 @st.cache_resource
 def load_model(model_path='cifar10_model.pth'):
-    device = torch.device('cpu') 
+    device = torch.device('cpu')
     model = SimpleCNN()
-    try:
-        model.load_state_dict(torch.load(model_path, map_location=device))
-        model.eval()
-        return model
-    except FileNotFoundError:
-        return None
+
+    # Build a list of candidate paths to try (env var, provided path, script-relative, repo root)
+    candidates = []
+
+    # If user provided absolute path via environment, try it first
+    env_path = os.getenv('MODEL_PATH')
+    if env_path:
+        candidates.append(Path(env_path))
+
+    # Provided path (could be relative or absolute)
+    candidates.append(Path(model_path))
+
+    # Script directory and a couple of parent dirs (covers common run contexts)
+    script_dir = Path(__file__).resolve().parent
+    candidates.append(script_dir / model_path)
+    candidates.append(script_dir.parent / model_path)
+    candidates.append(script_dir.parent.parent / model_path)
+
+    # Also try obvious absolute location used by training script (if present)
+    repo_root = script_dir
+    # Walk up to repository root up to 4 levels
+    p = script_dir
+    for _ in range(4):
+        candidates.append(p / model_path)
+        p = p.parent
+
+    # Try loading from the first candidate that exists
+    for cand in candidates:
+        try_path = str(cand)
+        if cand.exists():
+            try:
+                model.load_state_dict(torch.load(try_path, map_location=device))
+                model.eval()
+                return model
+            except Exception:
+                # If file exists but is invalid, continue to next candidate
+                continue
+
+    # Not found
+    return None
 
 # --- Helper Functions ---
 classes = ('plane', 'car', 'bird', 'cat', 'deer',

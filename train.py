@@ -52,7 +52,7 @@ def train():
     
     # Train
     print("Starting Training...")
-    epochs = 3 # Reduced to 3 for faster demo preparation (sufficient for >60% acc)
+    epochs = 10 # Reduced to 3 for faster demo preparation (sufficient for >60% acc)
     
     for epoch in range(epochs):
         net.train()
@@ -84,7 +84,7 @@ def train():
 
     # Save Model
     print("Saving Model...")
-    save_path = 'cifar10_model.pth'
+    save_path = '/Users/chaitanyadeshmukh/Desktop/DeepL/Deep-Learning-Overconfidence-Demo/cifar10_model.pth'
     torch.save(net.state_dict(), save_path)
     print(f"Model saved to {save_path}")
 
